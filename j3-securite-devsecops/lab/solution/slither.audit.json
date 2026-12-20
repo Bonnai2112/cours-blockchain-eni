@@ -1,0 +1,6 @@
+{
+  "filter_paths": "(node_modules/|contracts/fixed/|contracts/attackers/|contracts/mocks/|contracts/multisig/|test/|forge-std)",
+  "exclude_informational": true,
+  "exclude_optimization": true,
+  "fail_on": "none"
+}

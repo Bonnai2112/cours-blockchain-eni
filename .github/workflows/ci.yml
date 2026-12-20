@@ -1,0 +1,186 @@
+# CI DevSecOps du cours « Smart contracts et blockchain » (J3 – TP11)
+#
+#   tests (matrice)  ─┐
+#                     ├──► deploy   (needs : TOUS les contrôles verts, sinon « skipped »)
+#   slither (matrice) ┘
+#
+# Projets contrôlés :
+#   - j2-hardhat-dapp/multisig/solution     (MultiSigWallet du fil rouge)
+#   - j3-securite-devsecops/lab/solution    (labo sécurité : on n'analyse/déploie que contracts/fixed et multisig)
+#
+# Démonstration du blocage : voir j3-securite-devsecops/tp/TP11-pipeline-devsecops.md
+
+name: CI DevSecOps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Install → compilation → tests (TS + Solidity, dont fuzz & invariants) → couverture
+  # ---------------------------------------------------------------------------
+  tests:
+    name: Tests & couverture (${{ matrix.project.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: j2-multisig
+            dir: j2-hardhat-dapp/multisig/solution
+            coverage_scope: "contracts/MultiSigWallet"
+            coverage_min: 80
+          - name: j3-lab
+            dir: j3-securite-devsecops/lab/solution
+            coverage_scope: "contracts/(fixed|multisig)/"
+            coverage_min: 75
+    defaults:
+      run:
+        working-directory: ${{ matrix.project.dir }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ matrix.project.dir }}/package-lock.json
+
+      - name: Installation (npm ci)
+        run: npm ci
+
+      - name: Compilation
+        run: npx hardhat build
+
+      - name: Tests (TypeScript + Solidity, fuzz & invariants)
+        run: npx hardhat test
+
+      - name: Couverture
+        run: npx hardhat test --coverage
+
+      - name: Seuil de couverture (lignes, contrats de production)
+        env:
+          SCOPE: ${{ matrix.project.coverage_scope }}
+          MIN: ${{ matrix.project.coverage_min }}
+        run: |
+          awk -F: -v scope="$SCOPE" -v min="$MIN" '
+            /^SF:/ { inscope = ($2 ~ scope) }
+            inscope && /^LF:/ { lf += $2 }
+            inscope && /^LH:/ { lh += $2 }
+            END {
+              if (lf == 0) { print "Aucune ligne dans le périmètre " scope; exit 1 }
+              pct = 100 * lh / lf
+              printf "Couverture lignes (%s) : %.1f %% (seuil %d %%)\n", scope, pct, min
+              if (pct < min) exit 1
+            }' coverage/lcov.info
+
+      - name: Rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.project.name }}
+          path: ${{ matrix.project.dir }}/coverage/
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # 2. Analyse statique Slither — échec si une alerte de sévérité HIGH subsiste
+  # ---------------------------------------------------------------------------
+  slither:
+    name: Slither (${{ matrix.project.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: j2-multisig
+            dir: j2-hardhat-dapp/multisig/solution
+            config: ""
+            args: --filter-paths "node_modules/|contracts/mocks/|test/"
+          - name: j3-lab
+            dir: j3-securite-devsecops/lab/solution
+            config: j3-securite-devsecops/lab/solution/slither.config.json
+            args: ""
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ matrix.project.dir }}/package-lock.json
+
+      # Hardhat 3 compile aussi les tests *.t.sol : on ne construit QUE les contrats
+      # pour que crytic-compile n'ait à résoudre que des sources de contracts/.
+      - name: Compilation des contrats seuls
+        working-directory: ${{ matrix.project.dir }}
+        run: |
+          npm ci
+          npx hardhat clean
+          npx hardhat build --no-tests
+
+      - name: Slither (fail-on high)
+        uses: crytic/slither-action@v0.4.2
+        with:
+          target: ${{ matrix.project.dir }}
+          ignore-compile: true
+          fail-on: high
+          slither-config: ${{ matrix.project.config }}
+          slither-args: ${{ matrix.project.args }}
+
+  # ---------------------------------------------------------------------------
+  # 3. Déploiement — n'a lieu que si TOUS les contrôles ci-dessus sont verts
+  #    - push sur main + secrets présents : réseau de test public (Sepolia)
+  #    - sinon (PR, fork, pas de secrets) : déploiement SIMULÉ sur le réseau Hardhat en mémoire
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Déploiement (contrats corrigés uniquement)
+    needs: [tests, slither]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'testnet' || 'simulation' }}
+    defaults:
+      run:
+        working-directory: j3-securite-devsecops/lab/solution
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: j3-securite-devsecops/lab/solution/package-lock.json
+
+      - run: npm ci
+
+      - name: Déploiement Ignition
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+          SEPOLIA_PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+          IS_MAIN_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          if [ "$IS_MAIN_PUSH" = "true" ] && [ -n "$SEPOLIA_RPC_URL" ] && [ -n "$SEPOLIA_PRIVATE_KEY" ]; then
+            echo "::notice::Déploiement sur Sepolia"
+            npx hardhat ignition deploy ignition/modules/SecureLab.ts \
+              --network sepolia --parameters ignition/parameters.testnet.json
+          else
+            echo "::notice::Déploiement SIMULÉ (réseau Hardhat en mémoire) : pas de push sur main ou pas de secrets"
+            npx hardhat ignition deploy ignition/modules/SecureLab.ts
+          fi
+
+      - name: Résumé
+        run: echo "### Déploiement exécuté après tests, couverture et Slither verts ✅" >> "$GITHUB_STEP_SUMMARY"
