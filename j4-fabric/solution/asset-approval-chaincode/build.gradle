@@ -1,0 +1,47 @@
+plugins {
+    id 'application'
+}
+
+group = 'fr.eni.fabric'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Fabric v3.x continue d'utiliser la bibliothèque Java chaincode 2.5.x
+    implementation 'org.hyperledger.fabric-chaincode-java:fabric-chaincode-shim:2.5.11'
+    implementation 'com.google.code.gson:gson:2.15.0'
+
+    testImplementation platform('org.junit:junit-bom:5.14.5')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-core:5.25.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.25.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain {
+        // JDK 21 sur le poste ; le conteneur fabric-javaenv:2.5 (>= 2.5.8) exécute Java 25.
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+application {
+    // Point d'entrée fourni par fabric-contract-api : il découvre les classes @Contract
+    mainClass = 'org.hyperledger.fabric.contract.ContractRouter'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "asset-approval-chaincode-ts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "J4 – Exemple : le chaincode asset-approval réécrit en TypeScript (fabric-contract-api)",
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "fabric-chaincode-node start"
+  },
+  "dependencies": {
+    "fabric-contract-api": "~2.5.8",
+    "fabric-shim": "~2.5.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.8.5",
+    "typescript": "~5.9.3"
+  }
+}

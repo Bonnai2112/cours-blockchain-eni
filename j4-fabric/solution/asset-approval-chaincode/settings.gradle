@@ -1,0 +1,3 @@
+// Le script packageCC.sh du test-network attend build/install/<nom du chaincode> :
+// le nom du projet Gradle doit donc être égal au nom passé avec -ccn.
+rootProject.name = System.getenv('CHAINCODE_NAME') ?: 'asset-approval'
