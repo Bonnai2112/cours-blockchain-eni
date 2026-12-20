@@ -1,0 +1,13 @@
+node_modules/
+artifacts/
+cache/
+build/
+dist/
+.gradle/
+typechain-types/
+types/
+coverage/
+ignition/deployments/chain-31337/
+.env
+.env.local
+*.local

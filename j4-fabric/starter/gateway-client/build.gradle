@@ -1,0 +1,41 @@
+plugins {
+    id 'application'
+}
+
+group = 'fr.eni.fabric'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Fabric Gateway client API (Fabric >= 2.4, peers avec Gateway activé : c'est le cas en 3.1)
+    implementation 'org.hyperledger.fabric:fabric-gateway:1.13.0'
+    // Forcer protobuf v4 (voir README de fabric-gateway)
+    implementation platform('com.google.protobuf:protobuf-bom:4.36.2')
+    // Fournisseur de canal gRPC : grpc-api à la compilation, Netty « shaded » à l'exécution
+    implementation platform('io.grpc:grpc-bom:1.84.0')
+    compileOnly 'io.grpc:grpc-api'
+    runtimeOnly 'io.grpc:grpc-netty-shaded'
+    implementation 'com.google.code.gson:gson:2.15.0'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'fr.eni.fabric.client.App'
+}
+
+run {
+    // Permet de lire la saisie clavier si besoin et de passer l'environnement
+    standardInput = System.in
+}

@@ -1,0 +1,31 @@
+{
+  "name": "j3-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "compile": "hardhat build",
+    "test": "hardhat test",
+    "test:sol": "hardhat test solidity",
+    "test:ts": "hardhat test nodejs",
+    "test:exploits": "hardhat test nodejs",
+    "coverage": "hardhat test --coverage",
+    "slither": "hardhat clean && hardhat build --no-tests --quiet && slither . --ignore-compile",
+    "slither:audit": "hardhat clean && hardhat build --no-tests --quiet && slither . --ignore-compile --config-file slither.audit.json",
+    "deploy:local": "hardhat ignition deploy ignition/modules/SecureLab.ts",
+    "typecheck": "hardhat build --quiet && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@nomicfoundation/hardhat-ignition": "^3.1.8",
+    "@types/node": "^22.8.5",
+    "forge-std": "foundry-rs/forge-std#v1.17.0",
+    "hardhat": "^3.24.0",
+    "typescript": "~6.0.3",
+    "viem": "^2.47.6"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
+    "@openzeppelin/contracts-upgradeable": "^5.6.1"
+  }
+}

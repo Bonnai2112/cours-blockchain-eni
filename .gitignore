@@ -1,0 +1,12 @@
+node_modules/
+build/
+.gradle/
+artifacts/
+cache/
+coverage/
+typechain-types/
+dist/
+ignition/deployments/chain-31337/
+.env
+.DS_Store
+~$*

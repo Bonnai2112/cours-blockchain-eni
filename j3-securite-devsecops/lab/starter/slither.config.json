@@ -1,0 +1,7 @@
+{
+  "filter_paths": "(node_modules/|contracts/vulnerable/|contracts/attackers/|contracts/mocks/|test/|forge-std)",
+  "exclude_informational": true,
+  "exclude_low": false,
+  "exclude_dependencies": true,
+  "fail_on": "high"
+}

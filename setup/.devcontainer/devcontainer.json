@@ -1,0 +1,41 @@
+{
+  // Ouvrir le dossier setup/ dans VS Code puis « Dev Containers: Reopen in Container ».
+  // Le dépôt de cours entier (dossier parent) est monté dans /workspaces/course.
+  "name": "Formation blockchain (Node 22, Java 21, Fabric 3.1)",
+  "build": { "dockerfile": "Dockerfile" },
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/course,type=bind",
+  "workspaceFolder": "/workspaces/course",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/java:1": { "version": "none", "installGradle": true, "gradleVersion": "8.14.3" },
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    // Docker-in-Docker (et non docker-outside-of-docker) : le test-network monte ${PWD} dans
+    // ses conteneurs et les peers lancent les conteneurs de chaincode via le socket Docker.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "version": "latest", "moby": true }
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "containerEnv": {
+    "FABRIC_SAMPLES": "/home/vscode/fabric-samples"
+  },
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/fabric-samples/bin:/home/vscode/.local/bin"
+  },
+  "postCreateCommand": "bash setup/.devcontainer/post-create.sh",
+  "forwardPorts": [8545, 5173, 5984],
+  "portsAttributes": {
+    "8545": { "label": "Hardhat node (J2)" },
+    "5173": { "label": "dApp Vite (J2)" },
+    "5984": { "label": "CouchDB Fauxton (J4)" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "NomicFoundation.hardhat-solidity",
+        "vscjava.vscode-java-pack",
+        "vscjava.vscode-gradle",
+        "ms-azuretools.vscode-docker",
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  }
+}

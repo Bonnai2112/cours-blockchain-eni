@@ -1,0 +1,12 @@
+# Gradle / Java
+.gradle/
+build/
+out/
+bin/
+*.class
+.idea/
+*.iml
+.vscode/
+# Paquets de chaincode générés par peer lifecycle chaincode package
+*.tar.gz
+log.txt
