@@ -1,0 +1,6 @@
+{
+  "MultiSigWalletModule": {
+    "threshold": 2,
+    "initialFunds": "5000000000000000000n"
+  }
+}
